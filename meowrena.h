@@ -1,6 +1,7 @@
 #ifndef MEOWRENA_H
 #define MEOWRENA_H
 
+#include <cstdint>
 #include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -30,12 +31,8 @@ typedef ptrdiff_t   isize;
 typedef struct Arena      Arena;
 typedef struct ArenaBlock ArenaBlock;
 
-typedef struct Arena      Arena;
-typedef struct ArenaBlock ArenaBlock;
-
 typedef enum {
     ALIGN_DEFAULT = _Alignof(max_align_t),
-    ALIGN_2       = 2,
     ALIGN_8       = 8,
     ALIGN_16      = 16,
     ALIGN_32      = 32,
@@ -104,7 +101,7 @@ u64   arena_total_capacity(Arena* arena);
 static ArenaBlock* __arena_new_block(Arena* arena, u64 size);
 
 void arena_init(Arena* arena, u64 default_capacity, Alignment arena_alignment) {
-    assert(arena && "Arena is null in arena_init(arena, capacity, align)\n");
+    assert(arena && "Arena* was null");
     
     arena -> default_capacity = ARENA_ALIGN_UP(arena_alignment, default_capacity);
     arena -> byte_alignment = arena_alignment;
@@ -117,6 +114,7 @@ void arena_init(Arena* arena, u64 default_capacity, Alignment arena_alignment) {
 }
 
 void* arena_alloc(Arena* arena, u64 size) {
+    assert(arena && "Arena* was null");
     assert(size != 0 && "Passed in 0 size request to arena_alloc(arena, size)\n");
 
     u64 aligned_size = ARENA_ALIGN_UP(arena -> byte_alignment, size);
@@ -153,6 +151,7 @@ void* arena_alloc(Arena* arena, u64 size) {
 }
 
 void* arena_calloc(Arena* arena, u64 size) {
+    assert(arena && "Arena* was null");
     assert(size != 0 && "Passed in 0 size request to arena_calloc(arena, size)\n");
 
     void* ptr = arena_alloc(arena, size);
@@ -161,6 +160,8 @@ void* arena_calloc(Arena* arena, u64 size) {
 }
 
 void* arena_realloc(Arena* arena, void* ptr, u64 old_size, u64 new_size) {
+    assert(arena && "Arena* was null");
+
     if (arena_unlikely(new_size <= old_size)) {
         return ptr;
     }
@@ -201,6 +202,8 @@ void* arena_memset(void* ptr, u8 value, u64 len) {
 }
 
 void  arena_reset(Arena* arena) {
+    assert(arena && "Arena* was null");
+
     for (ArenaBlock* current = arena -> start; current != null; current = current -> next) {
         current -> used = 0;
     }
@@ -211,6 +214,8 @@ void  arena_reset(Arena* arena) {
 }
 
 void arena_destroy(Arena* arena) {
+    assert(arena && "Arena* was null");
+
     ArenaBlock* current = arena -> start;
 
     arena -> current = null;
@@ -255,7 +260,11 @@ static ArenaBlock* __arena_new_block(Arena* arena, u64 size) {
                  ? arena -> total_capacity 
                  : arena -> default_capacity;
 
-    while (size > capacity) capacity *= 2;
+    while (size > capacity) {
+        capacity *= 2;
+
+        assert(capacity < UINT64_MAX);
+    }
 
     u64 aligned_capacity = ARENA_ALIGN_UP(arena -> byte_alignment, capacity);
     u64 total_size       = ARENA_ALIGN_UP(arena -> byte_alignment, sizeof(ArenaBlock) + aligned_capacity);
