@@ -1,7 +1,6 @@
 #ifndef MEOWRENA_H
 #define MEOWRENA_H
 
-#include <cstdint>
 #include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>
